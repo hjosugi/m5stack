@@ -76,6 +76,7 @@ PY
 python3 "$M5_REPO_ROOT/scripts/check-markdown-links.py"
 
 node --check "$M5_REPO_ROOT/pc/screen-link/src/m5_screen_link/static/app.js"
+node --check "$M5_REPO_ROOT/pc/stackchan-control/static/app.js"
 
 awk -F '\t' '
   /^#/ || NF == 0 { next }
@@ -98,6 +99,8 @@ uv run --project "$M5_REPO_ROOT/pc/screen-link" --frozen \
   python -m unittest discover -s "$M5_REPO_ROOT/pc/screen-link/tests" -v
 # StackChanシミュレータ（標準ライブラリのみ・ヘッドレス）。
 python -m unittest discover -s "$M5_REPO_ROOT/pc/stackchan-sim/tests" -v
+uv run --project "$M5_REPO_ROOT/pc/stackchan-control" --frozen \
+  python -m unittest discover -s "$M5_REPO_ROOT/pc/stackchan-control/tests" -v
 "$M5_REPO_ROOT/scripts/audit-public-tree.sh"
 mkdocs build --strict --config-file "$M5_REPO_ROOT/mkdocs.yml"
 git -C "$M5_REPO_ROOT" diff --check

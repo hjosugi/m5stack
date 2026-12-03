@@ -12,6 +12,18 @@ REPO_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)
 # shellcheck source=../../scripts/lib/common.sh
 source "$REPO_ROOT/scripts/lib/common.sh"
 
+voice=false
+for argument in "$@"; do
+  case "$argument" in
+    --voice) voice=true ;;
+    *) die "使用方法: $0 [--voice]（音声認識は明示した場合だけ起動）" ;;
+  esac
+done
+
+if [[ $voice == true && ! -f $M5_REPO_ROOT/.local/packages/local-stt-model.json ]]; then
+  die "音声認識モデルは未取得です。管理画面のランチャーで選択して取得してください。"
+fi
+
 # 対象ファームの.envからモデル/ポートを読む（無ければ既定）。
 env_file="$M5_REPO_ROOT/stackchan/voice/.env"
 if [[ -f $env_file ]]; then
@@ -54,33 +66,39 @@ if command -v ollama > /dev/null 2>&1; then
     (ollama serve > "$M5_REPO_ROOT/.local/ollama-serve.log" 2>&1 &)
     sleep 2
   fi
-  log "モデル $llm_model を確認します（未取得なら pull）。"
-  ollama pull "$llm_model"
-  log "LLM OK: http://$lan_ip:11434/v1/chat/completions ($llm_model)"
+  if ollama show "$llm_model" > /dev/null 2>&1; then
+    log "LLM OK: http://$lan_ip:11434/v1/chat/completions ($llm_model)"
+  else
+    warn "モデル $llm_model を確認できません。管理画面のランチャーで会話モデルを選択して取得してください。"
+  fi
 else
   warn "ollama が見つかりません。https://ollama.com からインストールし、再実行してください。"
 fi
 log ""
 
-# --- STT (faster-whisper OpenAI互換サーバ: pc/local-ai/stt_server.py) ---
-# whisperモデルは HuggingFace から取得。保存先は /mnt/data 上の .local/hf-cache。
-export HF_HOME=${HF_HOME:-"$M5_REPO_ROOT/.local/hf-cache"}
-mkdir -p "$HF_HOME"
-export STT_MODEL=$stt_model
-# venvは .local/ 配下に置く（リポジトリのツリーを汚さない・各種checkの対象外）。
-export UV_PROJECT_ENVIRONMENT="$M5_REPO_ROOT/.local/venvs/local-ai"
-if command -v uv > /dev/null 2>&1; then
-  if curl -fsS "http://127.0.0.1:$stt_port/health" > /dev/null 2>&1; then
-    log "STT既に起動済み: http://$lan_ip:$stt_port/v1/audio/transcriptions"
+if [[ $voice == true ]]; then
+  # --- STT (faster-whisper OpenAI互換サーバ: pc/local-ai/stt_server.py) ---
+  # whisperモデルは HuggingFace から取得。保存先は /mnt/data 上の .local/hf-cache。
+  export HF_HOME=${HF_HOME:-"$M5_REPO_ROOT/.local/hf-cache"}
+  mkdir -p "$HF_HOME"
+  export STT_MODEL=$stt_model
+  # venvは .local/ 配下に置く（リポジトリのツリーを汚さない・各種checkの対象外）。
+  export UV_PROJECT_ENVIRONMENT="$M5_REPO_ROOT/.local/venvs/local-ai"
+  if command -v uv > /dev/null 2>&1; then
+    if curl -fsS "http://127.0.0.1:$stt_port/health" > /dev/null 2>&1; then
+      log "STT既に起動済み: http://$lan_ip:$stt_port/v1/audio/transcriptions"
+    else
+      log "STTサーバを起動します（$stt_model, 保存先: $HF_HOME）。取得済みのモデルを読み込みます。"
+      (cd "$SCRIPT_DIR" && uv run --project "$SCRIPT_DIR" --frozen \
+        uvicorn stt_server:app --host 0.0.0.0 --port "$stt_port" \
+        > "$M5_REPO_ROOT/.local/stt-server.log" 2>&1 &)
+      log "STT起動中: http://$lan_ip:$stt_port （ログ: .local/stt-server.log）"
+    fi
   else
-    log "STTサーバを起動します（$stt_model, 保存先: $HF_HOME）。初回はモデルDLで時間がかかる。"
-    (cd "$SCRIPT_DIR" && uv run --project "$SCRIPT_DIR" \
-      uvicorn stt_server:app --host 0.0.0.0 --port "$stt_port" \
-      > "$M5_REPO_ROOT/.local/stt-server.log" 2>&1 &)
-    log "STT起動中: http://$lan_ip:$stt_port （ログ: .local/stt-server.log）"
+    warn "uv が見つかりません。nix develop 内で実行してください。"
   fi
+  log ""
 else
-  warn "uv が見つかりません。nix develop 内で実行してください。"
+  log "音声認識はOFFです。必要な場合だけ --voice を付けて起動してください。"
 fi
-log ""
-log "LLM+STTが起動したら、StackChan上部タップで LOCAL に切り替えれば完全ローカルです。"
+log "本体の会話設定で local を選ぶと、このPCを使います。"

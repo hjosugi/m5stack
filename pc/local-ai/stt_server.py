@@ -39,7 +39,15 @@ _model: WhisperModel | None = None
 def _get_model() -> WhisperModel:
     global _model
     if _model is None:
-        _model = WhisperModel(_MODEL_NAME, device=_DEVICE, compute_type=_COMPUTE)
+        model_path = _MODEL_NAME
+        receipt = _REPO_ROOT / '.local/packages/local-stt-model.json'
+        if _MODEL_NAME == 'Systran/faster-whisper-small' and receipt.is_file():
+            saved = json.loads(receipt.read_text())
+            snapshot = Path(saved['path']).resolve()
+            if snapshot.is_relative_to((_REPO_ROOT / '.local/hf-cache/hub').resolve()) and snapshot.is_dir():
+                model_path = str(snapshot)
+        _model = WhisperModel(model_path, device=_DEVICE, compute_type=_COMPUTE,
+                              download_root=str(_REPO_ROOT / '.local/hf-cache/hub'), local_files_only=True)
     return _model
 
 

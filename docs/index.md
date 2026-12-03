@@ -34,6 +34,10 @@
 
 | 文書 | 確認できること |
 | --- | --- |
+| [StackChanAKFM ファームウェア](stackchan-voice-firmware.md) | 自作ファームの機能、設定、書き込み、会話・サーボ・映像の構成 |
+| [StackChanAKFM 管理画面の使い方](stackchan-control.md) | 顔・カメラ、テキスト・音声会話、首の操作、通信切替、iPhone・Tailscale |
+| [実装・実機検証記録](stackchan-verification.md) | 順番に確認した項目、修正内容、自動テストと実機確認の範囲、未確認事項 |
+| [次の追加項目](stackchan-next.md) | 自律動作、期間別の使用量、SD残量、バッテリー残量などの未完了項目 |
 | [コミュニティ版の導入・使い方](community-firmware.md) | K151向け安定版、初回設定、MOD、工場版への復旧 |
 | [公式ファームウェアの再現ビルド](stackchan-factory.md) | 固定した公式ソースとESP-IDFによるビルド |
 | [復旧とUSBトラブル対応](recovery.md) | Download Mode、USB不調、Flash復旧 |

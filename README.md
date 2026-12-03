@@ -8,6 +8,7 @@ M5Stack StackChan（SKU K151）を主対象に、再現可能な開発環境と�
 | --- | --- |
 | M5Stackとマイコンを最初から理解する | [初心者向け全体像](https://hjosugi.github.io/m5stack/m5stack-beginner/) |
 | PC画面をCardputer／StackChanへ送る | [PC画面リンク](https://hjosugi.github.io/m5stack/screen-link/) |
+| Stackchanと会話し、首を動かす | [StackChanAKFM 管理画面](pc/stackchan-control/README.md) |
 | Cardputer-Advを使う | [Cardputer-Adv基本操作](https://hjosugi.github.io/m5stack/cardputer-adv/) |
 | Cardputer-Advを最新構成にする | [M5Launcher＋firmware構成](https://hjosugi.github.io/m5stack/cardputer-firmware-guide/) |
 | Cardputer-Advをミュートする | [firmware別のmute](https://hjosugi.github.io/m5stack/cardputer-mute/) |

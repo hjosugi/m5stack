@@ -16,14 +16,14 @@ double chunkRms(const int16_t* p, size_t n) {
   return sqrt(static_cast<double>(sum) / n);
 }
 
-constexpr double kVadThreshold = 550.0;  // 無音/発話の境界（実機で調整）
-
-// 一発話を録音。話し始めを待ち、末尾の無音約1秒で自動停止する（タップして話す）。
+// 一発話を録音。設定は録音開始時に固定し、変更は次の録音へ反映する。
 // announce=false は無告知（ハンズフリーの常時listen用）。声が無ければ0を返す。
 size_t recordUtterance(bool announce) {
+  if (!recBuffer || !behaviorSnapshot().voiceMode) return 0;
+  const auto settings = micSnapshot();
   size_t total = 0;
   M5.Speaker.end();
-  M5.Mic.begin();
+  if (!M5.Mic.begin()) return 0;
   if (announce) {
     moodListening();
     say("どうぞ…");
@@ -32,21 +32,26 @@ size_t recordUtterance(bool announce) {
   uint32_t silentMs = 0;
   uint32_t waitedMs = 0;
   const uint32_t chunkMs = kChunkSamples * 1000 / kSampleRate;
-  while (total + kChunkSamples <= kMaxSamples) {
+  const size_t limit = settings.maxRecordMs * kSampleRate / 1000;
+  while (total + kChunkSamples <= limit) {
+    if (!behaviorSnapshot().voiceMode) break;
     if (!M5.Mic.record(recBuffer + total, kChunkSamples, kSampleRate)) break;
     while (M5.Mic.isRecording()) delay(1);
+    for (size_t i = 0; i < kChunkSamples; ++i)
+      recBuffer[total + i] = scv_mic::amplify(recBuffer[total + i], settings.gain);
     double rms = chunkRms(recBuffer + total, kChunkSamples);
-    total += kChunkSamples;
-    if (rms > kVadThreshold) {
+    if (rms > scv_mic::threshold(settings.sensitivity)) {
       heard = true;
       silentMs = 0;
     } else if (heard) {
       silentMs += chunkMs;
-      if (silentMs > 1000) break;  // 末尾無音1秒で確定
+      if (silentMs >= settings.silenceMs) break;
     } else {
       waitedMs += chunkMs;
-      if (waitedMs > 4000) break;  // 4秒話し始めなければ諦める
+      if (waitedMs >= settings.waitStartMs) break;
     }
+    // Waiting for speech does not consume the speaking-time limit or STT audio.
+    if (heard) total += kChunkSamples;
     M5.update();
   }
   M5.Mic.end();
@@ -68,13 +73,22 @@ size_t wrapWav(const int16_t* pcm, size_t samples, uint8_t* buf) {
     buf[p++] = v;
     buf[p++] = v >> 8;
   };
-  memcpy(buf + p, "RIFF", 4); p += 4;
+  memcpy(buf + p, "RIFF", 4);
+  p += 4;
   put32(36 + dataBytes);
-  memcpy(buf + p, "WAVE", 4); p += 4;
-  memcpy(buf + p, "fmt ", 4); p += 4;
-  put32(16); put16(1); put16(1);
-  put32(sr); put32(sr * 2); put16(2); put16(16);
-  memcpy(buf + p, "data", 4); p += 4;
+  memcpy(buf + p, "WAVE", 4);
+  p += 4;
+  memcpy(buf + p, "fmt ", 4);
+  p += 4;
+  put32(16);
+  put16(1);
+  put16(1);
+  put32(sr);
+  put32(sr * 2);
+  put16(2);
+  put16(16);
+  memcpy(buf + p, "data", 4);
+  p += 4;
   put32(dataBytes);
   memcpy(buf + p, pcm, dataBytes);
   p += dataBytes;
@@ -90,26 +104,31 @@ bool transcribe(const int16_t* pcm, size_t samples, uint32_t sttMs, String& text
   wrapWav(pcm, samples, wav);
 
   String boundary = "----m5dsv" + String(millis());
-  String head = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" +
-                ep.model + "\r\n--" + boundary +
-                "\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\ntext\r\n--" +
-                boundary +
+  String head = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + ep.model +
+                "\r\n--" + boundary +
+                "\r\nContent-Disposition: form-data; name=\"response_format\"\r\n\r\ntext\r\n--" + boundary +
                 "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n"
                 "Content-Type: audio/wav\r\n\r\n";
   String tail = "\r\n--" + boundary + "--\r\n";
 
   size_t bodyLen = head.length() + wavLen + tail.length();
   uint8_t* body = static_cast<uint8_t*>(ps_malloc(bodyLen));
-  if (!body) { free(wav); return false; }
+  if (!body) {
+    free(wav);
+    return false;
+  }
   size_t p = 0;
-  memcpy(body + p, head.c_str(), head.length()); p += head.length();
-  memcpy(body + p, wav, wavLen); p += wavLen;
-  memcpy(body + p, tail.c_str(), tail.length()); p += tail.length();
+  memcpy(body + p, head.c_str(), head.length());
+  p += head.length();
+  memcpy(body + p, wav, wavLen);
+  p += wavLen;
+  memcpy(body + p, tail.c_str(), tail.length());
+  p += tail.length();
   free(wav);
 
   String resp;
-  int status = httpPost(ep, (String("multipart/form-data; boundary=") + boundary).c_str(), body,
-                        bodyLen, resp);
+  int status =
+      httpPost(ep, (String("multipart/form-data; boundary=") + boundary).c_str(), body, bodyLen, resp);
   free(body);
   if (status != 200) {
     if (backendLocal && status <= 0)
@@ -122,7 +141,7 @@ bool transcribe(const int16_t* pcm, size_t samples, uint32_t sttMs, String& text
   // response_format=text はプレーンテキスト。JSONで返るサーバもあるので両対応。
   resp.trim();
   if (resp.startsWith("{")) {
-    JsonDocument doc;
+    ScvJsonDocument doc;
     if (!deserializeJson(doc, resp)) text = doc["text"].as<String>();
   } else {
     text = resp;
@@ -133,33 +152,25 @@ bool transcribe(const int16_t* pcm, size_t samples, uint32_t sttMs, String& text
 
 // LLM: OpenAI互換 chat/completions。回答テキストを返しusageを積算。
 bool askLlm(const String& question, String& answer) {
+  lastAnswerCached = false;
+  lastInputTokens = 0;
+  lastCachedTokens = 0;
+  lastOutputTokens = 0;
   const Endpoint& ep = backendLocal ? kLocalLlm : kCloudLlm;
-  JsonDocument req;
-  req["model"] = ep.model;
-  req["stream"] = false;
-  req["max_tokens"] = 512;
-  JsonArray msgs = req["messages"].to<JsonArray>();
-  JsonObject sys = msgs.add<JsonObject>();
-  sys["role"] = "system";
-  String sysText =
-      "あなたはStackChanという小さな卓上ロボットです。げんきで すこし おっちょこちょい、"
-      "あいてを おうえんする やさしい せいかく。かんじを つかわず、カタカナと ひらがなだけで、"
-      "3ぶんいないで みじかく こたえてね。";
-  String mem = memContext();  // 覚えた事があればsystemに注入（自己学習）
-  if (mem.length() > 0) sysText += String("\n") + mem;
-  // 個性・感性を注入（気分で返事のトーンが変わる）。
-  sysText += String("\nいまの きぶん: ") + moodLabel() + "。テンション: " + energyLabel() +
-             "。きぶんを へんじに そっと にじませてね。";
-  sys["content"] = sysText;
-  JsonObject um = msgs.add<JsonObject>();
-  um["role"] = "user";
-  um["content"] = question;
-
-  String bodyStr;
-  serializeJson(req, bodyStr);
+  ChatRequest request;
+  if (!buildChatRequest(question, ep, request)) {
+    say("会話用メモリを確保できませんでした。");
+    return false;
+  }
+  if (cacheGet(request.cacheKey, answer)) {
+    lastAnswerCached = true;
+    rememberConversation(question, answer);
+    return true;
+  }
   String resp;
-  int status = httpPost(ep, "application/json",
-                        reinterpret_cast<const uint8_t*>(bodyStr.c_str()), bodyStr.length(), resp);
+  int status = httpPost(ep, "application/json", reinterpret_cast<const uint8_t*>(request.body.get()),
+                        request.size, resp);
+  request.body.reset();
   if (status != 200) {
     if (backendLocal && status <= 0)
       showStatus("LLMに つながらない。PCで task stackchan:local:up してね", TFT_RED);
@@ -168,17 +179,31 @@ bool askLlm(const String& question, String& answer) {
                  TFT_RED);
     return false;
   }
-  JsonDocument doc;
+  ScvJsonDocument doc;
   if (deserializeJson(doc, resp)) {
     showStatus("応答の解析に失敗", TFT_RED);
     return false;
   }
   answer = doc["choices"][0]["message"]["content"].as<String>();
+  if (answer.isEmpty()) return false;
+  lastInputTokens = doc["usage"]["prompt_tokens"] | 0;
+  lastOutputTokens = doc["usage"]["completion_tokens"] | 0;
+  lastCachedTokens =
+      doc["usage"]["prompt_cache_hit_tokens"] | (doc["usage"]["prompt_tokens_details"]["cached_tokens"] | 0u);
+  if (lastCachedTokens > lastInputTokens) lastCachedTokens = lastInputTokens;
   if (!backendLocal) {
-    uint32_t in_tok = doc["usage"]["prompt_tokens"] | 0;
-    uint32_t out_tok = doc["usage"]["completion_tokens"] | 0;
-    addUsage(in_tok, out_tok, 0);
+    addUsage(lastInputTokens, lastOutputTokens, 0, lastCachedTokens);
   }
+  if (request.learning) {
+    answer = learnFromReply(answer, question);
+    memoryTick();
+    if (answer.isEmpty()) {
+      say("返事をうまくまとめられませんでした。もう一度話しかけてね。");
+      return false;
+    }
+  }
+  cachePut(request.cacheKey, answer);
+  rememberConversation(question, answer);
   return answer.length() > 0;
 }
 
@@ -186,54 +211,78 @@ bool askLlm(const String& question, String& answer) {
 bool containsWake(const String& t) {
   String s = t;
   s.toLowerCase();
-  return s.indexOf("stack") >= 0 || t.indexOf("スタック") >= 0 || t.indexOf("すたっく") >= 0 ||
-         t.indexOf("すたっぷ") >= 0 || t.indexOf("スタッフ") >= 0;
+  return s.indexOf("stackchan") >= 0 || s.indexOf("stack chan") >= 0 || t.indexOf("スタックちゃん") >= 0 ||
+         t.indexOf("スタックチャン") >= 0 || t.indexOf("すたっくちゃん") >= 0;
 }
 
-// 録音済みサンプルを STT→(必要なら呼びかけ判定)→LLM→吹き出し表示。表情も切り替える。
-void processSamples(size_t samples, bool requireWake) {
-  uint32_t sttMs = samples * 1000 / kSampleRate;
-  moodThinking();
-  String question;
-  if (!transcribe(recBuffer, samples, sttMs, question)) {
-    moodSad();
-    return;
-  }
-  if (requireWake && !containsWake(question)) return;  // 呼びかけでなければLLMを呼ばない
-
+// 本体の音声入力と管理画面のテキスト入力で、記憶・回答・表示を共有する。
+bool processText(const String& question) {
+  noteActivity();
+  behaviorTick(false);
+  lastAnswerCached = false;
+  lastInputTokens = lastCachedTokens = lastOutputTokens = 0;
+  if (scv_features::has(scv_features::Memory) && tryRemember(question)) return true;
+  if (handleDeviceQuery(question)) return true;
   if (isUsageQuery(question)) {
-    showUsage();
-    return;
+    showUsage(question);
+    return true;
   }
-  if (tryRemember(question)) {  // 「おぼえて…」→FACTとして明示学習
-    moodHappy();
-    nod(1);
-    say("おぼえたよ！");
-    return;
+  if (!scv_features::has(scv_features::AiChat)) {
+    say("AI会話は未導入です。本体情報には答えられます。");
+    return true;
   }
-  learnFromUtterance(question);  // 基本は毎回学習（気分・感性を更新）
-  String norm = normalizeQuestion(question);
+  if (scv_features::has(scv_features::Memory) && behaviorSnapshot().historyMode == 2)
+    learnFromUtterance(question);
   String answer;
-  if (cacheGet(norm, answer)) {
-    moodByPersonality();
-    showAnswer(question, answer, true);
-    return;
-  }
   moodThinking();
   say(String("かんがえ中…(") + (backendLocal ? "local" : "cloud") + ")");
   if (!askLlm(question, answer)) {
+    noteActivity();
     moodSad();
-    return;
+    return false;
   }
-  cachePut(norm, answer);
-  memLog(question, answer);  // 自己学習: 履歴を蓄積（localならhostへも）
+  noteActivity();
+  if (scv_features::has(scv_features::History)) memLog(question, answer);
   moodByPersonality();
   nod(1);
   if (!backendLocal && estimatedCostUsd() > SCV_MONTHLY_BUDGET_USD) {
     say(answer + " ［予算超過］");
   } else {
-    showAnswer(question, answer, false);
+    showAnswer(question, answer, lastAnswerCached);
   }
+  return true;
+}
+
+// 録音済みサンプルをSTTへ渡して、共通の会話処理を呼ぶ。
+void processSamples(size_t samples, bool requireWake) {
+  uint32_t sttMs = samples * 1000 / kSampleRate;
+  if (!requireWake) moodThinking();
+  String question;
+  if (!transcribe(recBuffer, samples, sttMs, question)) {
+    if (!requireWake) moodSad();
+    return;
+  }
+  if (requireWake) {
+    bool called = containsWake(question);
+    bool session = wakeConversationUntil && static_cast<int32_t>(wakeConversationUntil - millis()) > 0;
+    if (!called && !session) return;
+    if (called) {
+      question.toLowerCase();
+      for (const char* name :
+           {"スタックちゃん", "スタックチャン", "すたっくちゃん", "stackchan", "stack chan"})
+        question.replace(name, "");
+      question.trim();
+      noteActivity();
+      behaviorTick(false);
+      wakeConversationUntil = millis() + 30000;
+      if (question.length() < 6) {
+        say("うん、なあに？");
+        return;
+      }
+    }
+    wakeConversationUntil = millis() + 30000;
+  }
+  processText(question);
 }
 
 // 画面タップ=話す。少し待って声を録り、無音で自動確定。

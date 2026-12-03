@@ -2,9 +2,9 @@
 
 namespace {
 
-// 録音設定。16kHz mono int16。最長約8秒。
+// 録音設定。16kHz mono int16。設定可能な最長20秒分を確保する。
 constexpr uint32_t kSampleRate = 16000;
-constexpr size_t kMaxSamples = kSampleRate * 8;
+constexpr size_t kMaxSamples = kSampleRate * 20;
 constexpr size_t kChunkSamples = 1600;  // 100ms
 
 // 概算単価（USD/1M tokens, STTは USD/分）。改定があれば更新すること。

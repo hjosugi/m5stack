@@ -272,10 +272,32 @@ tasks:
     cmds:
       - ./stackchan/voice/flash.sh --interactive --allow-flash --replace-factory-firmware --official-recovery-ready
 
-  stackchan:local:up:
-    desc: PC側の完全ローカルAI（Ollama + faster-whisperサーバ）を起動する
+  stackchan:control:
+    desc: PC管理画面を起動（会話、顔・カメラ、Wi-Fi / Bluetooth切替、首の操作）
     cmds:
-      - ./pc/local-ai/up.sh
+      - ./pc/stackchan-control/run.sh --tailscale
+
+  stackchan:control:test:
+    desc: 遠隔操作の入力検証・通信切替・API保護を検証する（実機操作なし）
+    cmds:
+      - uv run --project pc/stackchan-control --frozen python -m unittest discover -s pc/stackchan-control/tests -v
+      - node --check pc/stackchan-control/static/app.js
+
+  stackchan:launcher:
+    desc: Stackchan管理画面のランチャーを開く（Linux）
+    cmds:
+      - ./pc/stackchan-control/launch.sh
+
+  stackchan:control:browser:test:
+    desc: 管理画面をブラウザーで検証（Playwrightが必要、実機への操作なし）
+    cmds:
+      - node pc/stackchan-control/tests/browser.cjs
+
+
+  stackchan:local:up:
+    desc: PC側のローカルAIを起動（音声認識は -- --voice で追加）
+    cmds:
+      - ./pc/local-ai/up.sh {{.CLI_ARGS}}
 
   stackchan:local:status:
     desc: 完全ローカルAI（Ollama/STT）の稼働状態を確認する

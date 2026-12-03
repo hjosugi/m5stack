@@ -7,7 +7,24 @@ REPO_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/../.." && pwd)
 source "$REPO_ROOT/scripts/lib/common.sh"
 
 require_command arduino-cli
+# shellcheck source=lock.sh
+source "$SCRIPT_DIR/lock.sh"
 configure_arduino_env
+ci=false
+plugin_mask=''
+for argument in "$@"; do
+  case "$argument" in
+    --ci) ci=true ;;
+    --plugins=*) plugin_mask=${argument#--plugins=} ;;
+    *) die "使用方法: $0 [--ci] [--plugins=数値]" ;;
+  esac
+done
+if [[ -n $plugin_mask ]]; then
+  [[ $plugin_mask =~ ^[0-9]+$ ]] || die "プラグインの指定が不正です。"
+  plugin_mask=$(python3 "$SCRIPT_DIR/package-info.py" plugin-mask "$plugin_mask")
+else
+  plugin_mask=$(python3 "$SCRIPT_DIR/package-info.py" plugin-mask)
+fi
 
 # 吹き出しを小さく/狭くする自前パッチをライブラリへ再適用する。
 # arduino-cli lib install（setup時）で純正へ戻るため、毎ビルドで上書きする。
@@ -18,14 +35,17 @@ if [[ -f $balloon_src && -f $balloon_dst ]] && ! cmp -s "$balloon_src" "$balloon
   log "吹き出しパッチを適用しました: Balloon.h"
 fi
 
+python3 "$SCRIPT_DIR/patch-avatar.py" "$REPO_ROOT/.local/arduino/user/libraries/M5Stack_Avatar/src/Face.cpp"
+
 source_sketch="$SCRIPT_DIR/StackchanVoice"
 build_source="$REPO_ROOT/.local/generated/voice/StackchanVoice"
 build_dir="$REPO_ROOT/.local/build/voice"
 fqbn="m5stack:esp32:m5stack_cores3"
 
-if [[ ${1:-} == --ci ]]; then
+if [[ $ci == true ]]; then
   # CIは公開用の例ヘッダだけでコンパイル可否を確認する（実キー不要）。
   sketch=$source_sketch
+  build_dir="$REPO_ROOT/.local/build/voice-ci"
 else
   env_file="$SCRIPT_DIR/.env"
   [[ -f $env_file ]] || die "$env_file がありません。.env.exampleをコピーし実値を設定してください。"
@@ -67,8 +87,10 @@ else
   done < "$env_file"
 
   [[ -n $WIFI_SSID && -n $WIFI_PASSWORD ]] || die "WIFI_SSID / WIFI_PASSWORD が空です。"
-  [[ -n $DEEPSEEK_API ]] || die "DEEPSEEK_API が空です。"
-  [[ -n $STT_API_KEY ]] || die "STT_API_KEY が空です。"
+  if [[ $PREFER_LOCAL != 1 ]]; then
+    (((plugin_mask & 16) == 0)) || [[ -n $DEEPSEEK_API ]] || die "AI会話にはDEEPSEEK_APIが必要です。"
+    (((plugin_mask & 1) == 0)) || [[ -n $STT_API_KEY ]] || die "本体の音声入力にはSTT_API_KEYが必要です。"
+  fi
   [[ $DEEPSEEK_HOST =~ ^[A-Za-z0-9.-]+$ ]] || die "DEEPSEEK_HOST が不正です。"
   [[ $STT_HOST =~ ^[A-Za-z0-9.-]+$ ]] || die "STT_HOST が不正です。"
   [[ -z $LOCAL_HOST || $LOCAL_HOST =~ ^[A-Za-z0-9.-]+$ ]] || die "LOCAL_HOST が不正です。"
@@ -93,8 +115,21 @@ else
   # vendor/ はライブラリへ別途あてるパッチなのでコピーしない（重複定義を避ける）。
   cp "$source_sketch"/*.ino "$source_sketch"/*.h "$build_source/"
   umask 077
+  # 本体とPCの通信専用鍵。再ビルドで変更せず、ブラウザーへも渡さない。
+  remote_token_file="$REPO_ROOT/.local/stackchan-remote-token"
+  if [[ ! -s $remote_token_file ]]; then
+    python3 -c 'import secrets; print(secrets.token_hex(32))' > "$remote_token_file"
+  fi
+  chmod 600 "$remote_token_file"
+  remote_token=$(< "$remote_token_file")
+  [[ $remote_token =~ ^[0-9a-f]{64}$ ]] || die "遠隔操作用tokenの形式が不正です。"
+  source_id=$(python3 "$SCRIPT_DIR/package-info.py" id "$plugin_mask")
+  firmware_version=$(< "$SCRIPT_DIR/VERSION")
   {
     printf '#pragma once\n'
+    printf '#define SCV_BUILD_ID "%s"\n' "$source_id"
+    printf '#define SCV_FIRMWARE_VERSION "%s"\n' "$firmware_version"
+    printf '#define SCV_REMOTE_TOKEN "%s"\n' "$remote_token"
     printf '#define SCV_WIFI_SSID "%s"\n' "$(escape_c "$WIFI_SSID")"
     printf '#define SCV_WIFI_PASSWORD "%s"\n' "$(escape_c "$WIFI_PASSWORD")"
     printf '#define SCV_CLOUD_LLM_HOST "%s"\n' "$(escape_c "$DEEPSEEK_HOST")"
@@ -123,9 +158,17 @@ else
 fi
 
 log "StackChan音声版をビルドします（実機への書込みなし）。"
+# K151 has PSRAM. Keep the BLE host's buffers off the small internal heap shared
+# by Wi-Fi, camera DMA and task stacks. Apply to both NimBLE C and C++ sources.
+ble_flags="-include \"$source_sketch/scv_build_config.h\""
 arduino_cli compile \
   --fqbn "$fqbn" \
   --build-path "$build_dir" \
+  --build-property "compiler.c.extra_flags=$ble_flags" \
+  --build-property "compiler.cpp.extra_flags=-DSCV_PLUGIN_MASK=$plugin_mask $ble_flags" \
   --warnings all \
   "$sketch"
 log "ビルド完了: $build_dir"
+if [[ $ci != true ]]; then
+  python3 "$SCRIPT_DIR/package-info.py" built "$source_id" "$plugin_mask"
+fi
