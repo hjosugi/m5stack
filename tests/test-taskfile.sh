@@ -21,7 +21,6 @@ expected_tasks=(
   arduino:setup
   arduino:build
   arduino:matrix
-  cardputer:screen-link:build
   stackchan:factory:setup
   stackchan:factory:build
   stackchan:community:install

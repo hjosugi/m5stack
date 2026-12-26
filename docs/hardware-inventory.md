@@ -54,4 +54,4 @@ USBシリアル番号は確認しましたが、公開文書とGit履歴には�
 
 ## Cardputer Advについて
 
-`config/boards.tsv`にはCardputer Advも登録しています。Cardputer AdvはM5Stack Board Manager上ではCardputer用FQBNを使用しますが、接続中のStackChanとは別の実機として扱います。同時に複数台を接続した場合、検出スクリプトは曖昧なまま進まず、`.env`のUSBシリアルで一台へ固定するよう要求します。
+Cardputer Advの登録、バックアップ、書込みは[hjosugi/m5cardputer](https://github.com/hjosugi/m5cardputer)へ移しました。StackChanとは別の実機なので、同時に接続した場合は`.env`のUSBシリアルで対象を固定します。

@@ -24,7 +24,6 @@ GitHub上のREADME、Release資産、ライセンス、更新状況、書込み�
 | M5Stack Arduino Core | 3.3.8 | [M5Stack公式Board Manager索引](https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json)の安定版 |
 | M5Unified | 0.2.19 | 製品横断の公式ハードウェアAPI |
 | M5GFX | 0.2.26 | M5Unifiedが利用する公式描画基盤 |
-| M5Cardputer | 1.1.1 | Cardputer / Cardputer Adv用 |
 | StackChan-BSP | 1.1.0 + commit固定 | StackChan本体のArduino BSP |
 | IRremoteESP8266 | 2.9.0 | StackChan-BSPの明示依存 |
 | M5Unit-NFC | 0.1.0 | StackChan-BSPの明示依存 |

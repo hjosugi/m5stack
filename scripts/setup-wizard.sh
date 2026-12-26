@@ -3,7 +3,6 @@ set -euo pipefail
 
 # 対話で必要な設定を .env に入れるウィザード。
 #   setup-wizard.sh stackchan  -> stackchan/voice/.env
-#   setup-wizard.sh cardputer  -> cardputer/screen-link/.env
 # Wi-Fi/IPの取り込みは既存スクリプトを再利用する。実キーは各ファームの.envのみ。
 #
 # 関数(ask/get_key/set_key)は tests/test-setup-wizard.sh から source して
@@ -93,11 +92,7 @@ main() {
       firm_env="$M5_REPO_ROOT/stackchan/voice/.env"
       firm_example="$M5_REPO_ROOT/stackchan/voice/.env.example"
       ;;
-    cardputer)
-      firm_env="$M5_REPO_ROOT/cardputer/screen-link/.env"
-      firm_example="$M5_REPO_ROOT/cardputer/screen-link/.env.example"
-      ;;
-    *) die "使用方法: $0 <stackchan|cardputer>" ;;
+    *) die "使用方法: $0 stackchan" ;;
   esac
 
   umask 077
@@ -122,26 +117,17 @@ main() {
     ask WIFI_PASSWORD "WIFI_PASSWORD" '^.{8,}$' secret
   fi
 
-  if [[ $device == stackchan ]]; then
-    ask DEEPSEEK_API "DeepSeek APIキー" '^[A-Za-z0-9._-]+$' secret
-    ask STT_API_KEY "STT(OpenAI Whisper) APIキー" '^[A-Za-z0-9._-]+$' secret
-    ask MONTHLY_BUDGET_USD "1か月の予算USD" '^[0-9]+(\.[0-9]+)?$'
-    read -r -p "完全ローカル(PC上のAI)を使う? [y/N] " answer
-    if [[ $answer == y || $answer == Y ]]; then
-      set_key PREFER_LOCAL 1
-      bash "$SCRIPT_DIR/set-local-host.sh" --yes --env="$firm_env" ||
-        warn "LOCAL_HOST自動設定失敗。手動で。"
-      ask LOCAL_LLM_MODEL "ローカルLLMモデル"
-    else
-      set_key PREFER_LOCAL 0
-    fi
+  ask DEEPSEEK_API "DeepSeek APIキー" '^[A-Za-z0-9._-]+$' secret
+  ask STT_API_KEY "STT(OpenAI Whisper) APIキー" '^[A-Za-z0-9._-]+$' secret
+  ask MONTHLY_BUDGET_USD "1か月の予算USD" '^[0-9]+(\.[0-9]+)?$'
+  read -r -p "完全ローカル(PC上のAI)を使う? [y/N] " answer
+  if [[ $answer == y || $answer == Y ]]; then
+    set_key PREFER_LOCAL 1
+    bash "$SCRIPT_DIR/set-local-host.sh" --yes --env="$firm_env" ||
+      warn "LOCAL_HOST自動設定失敗。手動で。"
+    ask LOCAL_LLM_MODEL "ローカルLLMモデル"
   else
-    ask SCREEN_LINK_SERVER_HOST "PCのIP/ホスト名" '^[A-Za-z0-9.-]+$'
-    ask SCREEN_LINK_SERVER_PORT "ポート" '^[0-9]+$'
-    ask SCREEN_LINK_TOKEN "接続トークン(12文字以上)" '^.{12,}$' secret
-    if [[ -z $(get_key CARDPUTER_SPEAKER_ENABLED) ]]; then
-      set_key CARDPUTER_SPEAKER_ENABLED 0
-    fi
+    set_key PREFER_LOCAL 0
   fi
 
   read -r -p "task のシェル補完を導入する? [y/N] " answer
@@ -150,11 +136,7 @@ main() {
   fi
 
   log "設定完了: $firm_env"
-  if [[ $device == stackchan ]]; then
-    log "次: task stackchan:build （書込みは task stackchan:flash:i）"
-  else
-    log "次: task build-cardputer-screen-link"
-  fi
+  log "次: task stackchan:build （書込みは task stackchan:flash:i）"
 }
 
 # 直接実行時のみ main を動かす（source 時はテストが関数だけ使う）。

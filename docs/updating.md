@@ -5,7 +5,7 @@
 ## Arduino
 
 1. [M5Stack公式Board Manager索引](https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json)を取得し、最新版とarchive checksumを確認する。
-2. Arduino Library Manager索引でM5Unified、M5GFX、M5Cardputer、依存ライブラリを確認する。
+2. Arduino Library Manager索引でM5Unified、M5GFX、依存ライブラリを確認する。
 3. StackChan-BSPの`library.properties`とcommitを確認する。
 4. `versions.env`を更新する。
 5. 新しい空の`.local/`相当で`task arduino:setup`を行う。

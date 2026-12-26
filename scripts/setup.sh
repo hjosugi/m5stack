@@ -28,7 +28,6 @@ install_library() {
 # 依存の自動解決で将来版が混ざらないよう、すべて個別に固定する。
 install_library M5GFX "$M5GFX_VERSION"
 install_library M5Unified "$M5UNIFIED_VERSION"
-install_library M5Cardputer "$M5CARDPUTER_VERSION"
 install_library ArduinoJson "$ARDUINOJSON_VERSION"
 install_library M5Stack_Avatar "$M5STACK_AVATAR_VERSION"
 install_library NimBLE-Arduino "$NIMBLE_ARDUINO_VERSION"
