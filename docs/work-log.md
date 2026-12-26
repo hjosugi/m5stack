@@ -1,5 +1,10 @@
 # 作業記録
 
+## 2026-12-26 Cardputerの分離
+
+- Cardputer用のソース、firmwareカタログ、書込みスクリプト、文書を[hjosugi/m5cardputer](https://github.com/hjosugi/m5cardputer)へ移した。以下のCardputerに関する記録は、当時この場所で行った作業として残す。
+- PC画面リンクのrelayはStackChanとCardputerの共用なので、`pc/screen-link/`に残した。
+
 ## 2026-08-01 Cardputer-Adv最新firmware構成
 
 - 接続中のCardputer-Advだけを、既知のStackChanとは異なるUSB個体として固定した。Boot ROMでESP32-S3 revision v0.2、8 MB Flash、Secure Boot無効、Flash Encryption無効を確認した。

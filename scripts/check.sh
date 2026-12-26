@@ -29,7 +29,6 @@ mapfile -d '' shell_files < <(
   find \
     "$M5_REPO_ROOT/scripts" \
     "$M5_REPO_ROOT/tests" \
-    "$M5_REPO_ROOT/cardputer" \
     "$M5_REPO_ROOT/stackchan" \
     "$M5_REPO_ROOT/pc" \
     -type d -name .venv -prune -o \

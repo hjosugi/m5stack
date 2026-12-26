@@ -25,7 +25,7 @@ udev 永続ルール導入ガイド（安全案内のみ・実行はしません
 配置先:   $RULE_DEST
 
 実行:     task device:grant:persist:run   （pkexec認証が出ます）
-確認後:   一度USBを抜き差し → task cardputer:fw:flash:run FW=... 等がそのまま通る
+確認後:   一度USBを抜き差し → task stackchan:flash:run 等がそのまま通る
 
 解除:     sudo rm $RULE_DEST && sudo udevadm control --reload-rules && sudo udevadm trigger
 GUIDE

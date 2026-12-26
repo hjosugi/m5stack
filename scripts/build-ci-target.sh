@@ -5,13 +5,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
-[[ $# == 1 ]] || die "使用方法: $0 <FQBN|cardputer-screen-link>"
+[[ $# == 1 ]] || die "使用方法: $0 <FQBN>"
 target=$1
-
-if [[ $target == cardputer-screen-link ]]; then
-  "$M5_REPO_ROOT/cardputer/screen-link/build.sh" --ci
-  exit 0
-fi
 
 supported=false
 while IFS= read -r fqbn || [[ -n $fqbn ]]; do

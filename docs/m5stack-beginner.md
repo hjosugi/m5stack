@@ -121,7 +121,7 @@ GitHub Topicへの登録は自己申告を含みます。星の数や更新日�
 
 ## おすすめの学習順
 
-1. [Cardputer-Advの基本操作](cardputer-adv.md)で工場デモ、電源、復元方法を確認する。
+1. [Cardputer-Advの基本操作](https://github.com/hjosugi/m5cardputer/blob/main/docs/cardputer-adv.md)で工場デモ、電源、復元方法を確認する。
 2. 画面へ文字を表示する。
 3. キーと`G0`の入力を表示する。
 4. microSDへ小さなファイルを保存する。

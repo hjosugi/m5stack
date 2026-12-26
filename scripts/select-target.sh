@@ -6,7 +6,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/lib/common.sh"
 
 # 実機ごとに .env プロファイルを分けて共存させる。
-#   プロファイル: $REPO/.env.<name>        （例: .env.stackchan / .env.cardputer）
+#   プロファイル: $REPO/.env.<name>        （例: .env.stackchan）
 #   アクティブ:   $REPO/.env               （既存タスクは全部これを読む）
 #   記録:         $REPO/.local/active-target
 #

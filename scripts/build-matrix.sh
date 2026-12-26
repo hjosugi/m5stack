@@ -13,6 +13,4 @@ while IFS= read -r fqbn || [[ -n $fqbn ]]; do
   "$SCRIPT_DIR/build-ci-target.sh" "$fqbn"
 done < "$M5_REPO_ROOT/config/ci-boards.txt"
 
-"$SCRIPT_DIR/build-ci-target.sh" cardputer-screen-link
-
 log "Arduinoビルドマトリクスが完了しました。"

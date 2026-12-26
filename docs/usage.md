@@ -88,7 +88,7 @@ task device:list
 
 ```bash
 ./scripts/init-env.sh --force
-task device:select MODEL=cardputer-adv
+task device:select MODEL=atoms3
 ```
 
 `--force`は`.env`だけを置換します。Flashは操作しません。
@@ -103,7 +103,6 @@ task arduino:setup
 
 - M5Stack Arduino Core
 - M5GFX / M5Unified
-- M5Cardputer
 - IRremoteESP8266 / M5Unit-NFC
 - StackChan-BSPの固定Gitコミット
 
@@ -213,7 +212,7 @@ StackChanでは二重許可が必要です。
 ./scripts/upload.sh --allow-flash --replace-factory-firmware
 ```
 
-Cardputer Adv等、工場版置換の追加確認を課していない製品では次です。
+AtomS3等、工場版置換の追加確認を課していない製品では次です。
 
 ```bash
 ./scripts/upload.sh --allow-flash

@@ -58,14 +58,10 @@ jobs:
             target: m5stack:esp32:m5stack_atoms3
           - name: CoreS3
             target: m5stack:esp32:m5stack_cores3
-          - name: Cardputer
-            target: m5stack:esp32:m5stack_cardputer
           - name: NanoC6
             target: m5stack:esp32:m5stack_nano_c6
           - name: Tab5
             target: m5stack:esp32:m5stack_tab5
-          - name: Cardputer Screen Link
-            target: cardputer-screen-link
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

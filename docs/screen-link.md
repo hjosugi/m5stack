@@ -34,13 +34,17 @@ http://127.0.0.1:8765/
 ## 2. Cardputer Advを準備する
 
 ```bash
-cp cardputer/screen-link/.env.example cardputer/screen-link/.env
-task cardputer:screen-link:build
+git clone https://github.com/hjosugi/m5cardputer
+cd m5cardputer
+nix develop
+task arduino:setup
+task screen-link:setup
+task screen-link:build
 ```
 
-`.env`へ2.4 GHz Wi-Fi、PCのLAN IP、relayと同じtokenを設定します。成果物は`.local/build/cardputer-screen-link/`へ作られ、このtaskだけでは実機へ書き込みません。
+Cardputer側のソースは[m5cardputer](https://github.com/hjosugi/m5cardputer)に分けています。対話形式の設定で、`screen-link/.env`へ2.4 GHz Wi-Fi、PCのLAN IP、relayと同じtokenを入れます。成果物は`.local/build/cardputer-screen-link/`へ作られ、このtaskだけでは実機へ書き込みません。
 
-Cardputer clientはspeakerを初期化しない設定が既定です。詳細は[Cardputerをミュートする](cardputer-mute.md)を参照してください。
+Cardputer clientはspeakerを初期化しない設定が既定です。詳細は[Cardputerをミュートする](https://github.com/hjosugi/m5cardputer/blob/main/docs/cardputer-mute.md)を参照してください。
 
 ## 3. StackChanを準備する
 
@@ -77,5 +81,5 @@ task host:stackchan:status
 ## 詳細
 
 - [PC relayの実装とプロトコル](https://github.com/hjosugi/m5stack/tree/main/pc/screen-link)
-- [Cardputer Adv client](https://github.com/hjosugi/m5stack/tree/main/cardputer/screen-link)
+- [Cardputer Adv client](https://github.com/hjosugi/m5cardputer/tree/main/screen-link)
 - [StackChan client](https://github.com/hjosugi/m5stack/tree/main/stackchan/screen-link)

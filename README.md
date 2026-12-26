@@ -1,6 +1,6 @@
 # m5stack
 
-M5Stack StackChan（SKU K151）を主対象に、再現可能な開発環境と安全ゲート付きの実機手順をまとめた公開リポジトリです。Cardputer Advも同じローカル環境でビルド対象にできます。
+M5Stack StackChan（SKU K151）を主対象に、再現可能な開発環境と安全ゲート付きの実機手順をまとめた公開リポジトリです。Cardputer ADVは[hjosugi/m5cardputer](https://github.com/hjosugi/m5cardputer)、M5StickCとBugCは[hjosugi/m5bugc](https://github.com/hjosugi/m5bugc)に分けています。
 
 > **最初に見る:** [my-m5docs（Markdown一覧・全文検索）](https://hjosugi.github.io/m5stack/)
 
@@ -9,10 +9,7 @@ M5Stack StackChan（SKU K151）を主対象に、再現可能な開発環境と�
 | M5Stackとマイコンを最初から理解する | [初心者向け全体像](https://hjosugi.github.io/m5stack/m5stack-beginner/) |
 | PC画面をCardputer／StackChanへ送る | [PC画面リンク](https://hjosugi.github.io/m5stack/screen-link/) |
 | Stackchanと会話し、首を動かす | [StackChanAKFM 管理画面](pc/stackchan-control/README.md) |
-| Cardputer-Advを使う | [Cardputer-Adv基本操作](https://hjosugi.github.io/m5stack/cardputer-adv/) |
-| Cardputer-Advを最新構成にする | [M5Launcher＋firmware構成](https://hjosugi.github.io/m5stack/cardputer-firmware-guide/) |
-| Cardputer-Advをミュートする | [firmware別のmute](https://hjosugi.github.io/m5stack/cardputer-mute/) |
-| Bruce 1.16の対応を確認する | [BruceとCardputer-Adv](https://hjosugi.github.io/m5stack/bruce-cardputer-adv/) |
+| Cardputer-Advを使う | [hjosugi/m5cardputer](https://github.com/hjosugi/m5cardputer) |
 | セットアップ、バックアップ、書込み | [安全な実機操作](https://hjosugi.github.io/m5stack/safe-workflow/) |
 | USB不調や復旧を調べる | [復旧とUSBトラブル対応](https://hjosugi.github.io/m5stack/recovery/) |
 
@@ -57,7 +54,7 @@ Boot ROMからESP32-S3 revision v0.2、16 MB Flash、Secure Boot無効、Flash E
 | 対象 | ディレクトリ | 表示サイズ | 備考 |
 | --- | --- | --- | --- |
 | PC relay | [`pc/screen-link/`](pc/screen-link/) | 送信元 | GNOME/Waylandでもブラウザーの画面共有APIを使用 |
-| Cardputer Adv | [`cardputer/screen-link/`](cardputer/screen-link/) | 240×135 | speaker未初期化を既定にしてmute |
+| Cardputer Adv | [`m5cardputer/screen-link/`](https://github.com/hjosugi/m5cardputer/tree/main/screen-link) | 240×135 | speaker未初期化を既定にしてmute |
 | StackChan | [`stackchan/screen-link/`](stackchan/screen-link/) | 320×240 | 公式1.4.3系のAVATAR WebSocket表示を利用 |
 
 StackChanのコミュニティ版v1.0.0には、このPC画面受信経路はありません。画面リンク版のビルドはできますが、ファームウェアを自動で置換しません。
@@ -132,7 +129,6 @@ task arduino:matrix                代表製品向けにビルドする
 task stackchan:factory:setup       固定版ESP-IDFと上流ソースを導入する
 task stackchan:factory:build       公式ファームを日本語設定でビルドする
 task stackchan:community:install   コミュニティ版の安全案内を表示する
-task cardputer:screen-link:build   Cardputer画面リンクclientをビルドする
 task stackchan:screen-link:build   StackChan画面リンク版をビルドする
 task host:screen-link:run          host PCで画面relayを起動する
 task host:stackchan:status         host PCからStackChan接続数を確認する
@@ -147,11 +143,6 @@ task check                         静的検査、秘密情報監査、単体テ
 - [my-m5docs（全Markdownの一覧・全文検索）](https://hjosugi.github.io/m5stack/)
 - [M5Stackとマイコンの初心者向け全体像](docs/m5stack-beginner.md)
 - [PC画面リンク](docs/screen-link.md)
-- [Cardputer-Advの基本的な使い方](docs/cardputer-adv.md)
-- [Cardputer-Advを画面からミュートする方法と制約](docs/cardputer-mute.md)
-- [Cardputer-Advの採用firmware構成](docs/cardputer-firmware-guide.md)
-- [Bruce 1.16とCardputer-Adv](docs/bruce-cardputer-adv.md)
-- [Cardputerコミュニティソフトの見方](docs/cardputer-community-software.md)
 - [ESP32 GitHubプロジェクトの見方](docs/esp32-projects-guide.md)
 - [詳しい使い方（初回導入から復旧まで）](docs/usage.md)
 - [Stack-chanコミュニティ版の導入・使い方](docs/community-firmware.md)

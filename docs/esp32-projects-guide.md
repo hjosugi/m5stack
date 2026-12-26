@@ -54,4 +54,4 @@ GitHubの`esp32`トピックで調査した主要プロジェクトを、用途�
 4. network、microphone、camera、認証情報を扱う場合は、送信先と保存範囲を確認する。
 5. 本repoへ採用する依存はversionまたはcommitを固定し、buildと実機動作を別々に検証する。
 
-Cardputerに限定したsoftware一覧は[Cardputerコミュニティソフトの見方](cardputer-community-software.md)、製品・library・toolの基礎は[M5Stackとマイコンの全体像](m5stack-beginner.md)を参照してください。
+Cardputerに限定したsoftware一覧は[Cardputerコミュニティソフトの見方](https://github.com/hjosugi/m5cardputer/blob/main/docs/cardputer-community-software.md)、製品・library・toolの基礎は[M5Stackとマイコンの全体像](m5stack-beginner.md)を参照してください。
