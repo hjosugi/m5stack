@@ -9,6 +9,7 @@ M5Stack StackChan（SKU K151）を主対象に、再現可能な開発環境と�
 | M5Stackとマイコンを最初から理解する | [初心者向け全体像](https://hjosugi.github.io/m5stack/m5stack-beginner/) |
 | PC画面をCardputer／StackChanへ送る | [PC画面リンク](https://hjosugi.github.io/m5stack/screen-link/) |
 | Stackchanと会話し、首を動かす | [StackChanAKFM 管理画面](pc/stackchan-control/README.md) |
+| StackChan で GPT や名前での呼びかけを使う | [独立版 AKFW（hjosugi/stackchan）](https://github.com/hjosugi/stackchan) |
 | Cardputer-Advを使う | [hjosugi/m5cardputer](https://github.com/hjosugi/m5cardputer) |
 | セットアップ、バックアップ、書込み | [安全な実機操作](https://hjosugi.github.io/m5stack/safe-workflow/) |
 | USB不調や復旧を調べる | [復旧とUSBトラブル対応](https://hjosugi.github.io/m5stack/recovery/) |
@@ -90,6 +91,9 @@ task arduino:build
 
 ここまではUSBシリアルポートを開かず、リセットも書込みも行いません。`direnv`を使わない場合は、各コマンドを`nix develop --command ...`で実行できます。
 
+`task device:init` はルートの `.env` に実機の設定を保存します。登録済みの端末を再検出するには `./scripts/init-env.sh --force` を使います。
+複数の端末を使うときは、`.env.stackchan` などに実機設定を用意し、`task target:use NAME=stackchan` で切り替えます。移るのは型番、FQBN、ポート、USB シリアル、VID、PID の 6 項目だけです。他の設定はそれぞれのファイルに残ります。
+
 公式ファームウェアもビルドする場合は次を実行します。初回はESP-IDFツールチェーンを`.local/`へダウンロードします。
 
 ```bash
@@ -130,10 +134,12 @@ task stackchan:factory:setup       固定版ESP-IDFと上流ソースを導入�
 task stackchan:factory:build       公式ファームを日本語設定でビルドする
 task stackchan:community:install   コミュニティ版の安全案内を表示する
 task stackchan:screen-link:build   StackChan画面リンク版をビルドする
+task stackchan:build:ci            StackChan音声版を公開用設定でビルドする
 task host:screen-link:run          host PCで画面relayを起動する
 task host:stackchan:status         host PCからStackChan接続数を確認する
 task docs:build                    my-m5docsを厳格ビルドする
 task check                         静的検査、秘密情報監査、単体テストを行う
+task security:secrets              公開対象ファイル、ステージした変更、Git履歴をGitleaksで検査する
 ```
 
 一覧は`task --list`で確認できます。短いaliasとして`task detect`や`task build`も利用できます。リセットやFlash操作はTaskの短縮taskでは実行できません。許可フラグを付けて対応スクリプトを直接呼び出します。

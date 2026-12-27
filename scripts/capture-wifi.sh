@@ -57,7 +57,7 @@ fi
 umask 077
 temp_file=$(mktemp "${env_file}.tmp.XXXXXX")
 {
-  grep -vE '^(WIFI_SSID|WIFI_PASSWORD)=' "$env_file"
+  awk '!/^(WIFI_SSID|WIFI_PASSWORD)=/' "$env_file"
   printf 'WIFI_SSID=%s\n' "$ssid"
   printf 'WIFI_PASSWORD=%s\n' "$psk"
 } > "$temp_file"

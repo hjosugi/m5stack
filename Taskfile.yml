@@ -22,6 +22,11 @@ tasks:
     cmds:
       - ./scripts/check.sh
 
+  security:secrets:
+    desc: Git の公開対象と履歴を Gitleaks で検査する
+    cmds:
+      - ./scripts/scan-secrets.sh
+
   docs:build:
     desc: my-m5docsを厳格ビルドする
     aliases: [docs]
@@ -35,7 +40,7 @@ tasks:
       - ./scripts/select-target.sh show
 
   target:use:
-    desc: "対象プロファイルへ切替（例: task target:use NAME=stackchan）。切替前に現行.envを自動保存"
+    desc: "実機設定だけを保存して切替（例: task target:use NAME=stackchan）"
     requires:
       vars: [NAME]
     env:

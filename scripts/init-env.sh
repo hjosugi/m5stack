@@ -13,7 +13,7 @@ elif (($# > 0)); then
   die "使用方法: $0 [--force]"
 fi
 
-if [[ -e $M5_ENV_FILE && $force != true ]]; then
+if [[ $force != true && -f $M5_ENV_FILE ]] && grep -aEq $'^M5_[^=]+=[^\r]' "$M5_ENV_FILE"; then
   die "$M5_ENV_FILE は既にあります。再検出する場合は --force を指定してください。"
 fi
 

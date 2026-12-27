@@ -10,8 +10,7 @@ source "$SCRIPT_DIR/lib/common.sh"
 #   アクティブ:   $REPO/.env               （既存タスクは全部これを読む）
 #   記録:         $REPO/.local/active-target
 #
-# 切替時は現在のアクティブを元プロファイルへ保存してから差し替えるので、
-# init/select/grant 等でアクティブ .env に入れた変更は失われない。
+# 切替時は実機設定だけを移す。他のアプリの設定は各ファイルに残す。
 #
 # 使用方法:
 #   select-target.sh                名前を省略すると現在の状態を表示
@@ -22,7 +21,17 @@ source "$SCRIPT_DIR/lib/common.sh"
 ACTIVE_ENV="$M5_REPO_ROOT/.env"
 ACTIVE_MARK="$M5_REPO_ROOT/.local/active-target"
 
-profile_path() { printf '%s/.env.%s\n' "$M5_REPO_ROOT" "$1"; }
+profile_path() {
+  [[ $1 != example && $1 =~ ^[a-z0-9_][a-z0-9_-]*$ ]] || die "無効なプロファイル名です。"
+  printf '%s/.env.%s\n' "$M5_REPO_ROOT" "$1"
+}
+
+copy_device_settings() (
+  # 指定のない項目に、切替前の機器やシェルの値を引き継がない。
+  unset M5_MODEL M5_FQBN M5_PORT M5_USB_SERIAL M5_USB_VID M5_USB_PID
+  M5_ENV_FILE="$1" load_local_env
+  M5_ENV_FILE="$2" write_local_env
+)
 
 current_target() {
   [[ -s $ACTIVE_MARK ]] && tr -d '\r\n' < "$ACTIVE_MARK" || printf ''
@@ -80,7 +89,6 @@ case "$action" in
 esac
 
 target=$action
-[[ $target =~ ^[a-z0-9_-]+$ ]] || die "対象名は英小文字・数字・_・- のみ: $target"
 new_profile=$(profile_path "$target")
 [[ -f $new_profile ]] || die "プロファイルがありません: $new_profile"
 
@@ -94,13 +102,10 @@ umask 077
 # 現在のアクティブを元プロファイルへ保存（編集を失わない）。
 if [[ -n $cur && -f $ACTIVE_ENV ]]; then
   cur_profile=$(profile_path "$cur")
-  if ! cmp -s "$ACTIVE_ENV" "$cur_profile"; then
-    cp -p "$ACTIVE_ENV" "$cur_profile"
-    log "現在の .env を保存しました -> .env.$cur"
-  fi
+  copy_device_settings "$ACTIVE_ENV" "$cur_profile"
 fi
 
-cp -p "$new_profile" "$ACTIVE_ENV"
+copy_device_settings "$new_profile" "$ACTIVE_ENV"
 mkdir -p "$(dirname -- "$ACTIVE_MARK")"
 printf '%s\n' "$target" > "$ACTIVE_MARK"
 log "対象を $target へ切替えました（model: $(show_model "$ACTIVE_ENV")）。"

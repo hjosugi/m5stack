@@ -101,6 +101,7 @@ python -m unittest discover -s "$M5_REPO_ROOT/pc/stackchan-sim/tests" -v
 uv run --project "$M5_REPO_ROOT/pc/stackchan-control" --frozen \
   python -m unittest discover -s "$M5_REPO_ROOT/pc/stackchan-control/tests" -v
 "$M5_REPO_ROOT/scripts/audit-public-tree.sh"
+"$M5_REPO_ROOT/scripts/scan-secrets.sh"
 mkdocs build --strict --config-file "$M5_REPO_ROOT/mkdocs.yml"
 git -C "$M5_REPO_ROOT" diff --check
 log "静的検査、単体テスト、Markdownサイトの検証が完了しました。"

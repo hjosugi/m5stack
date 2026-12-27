@@ -5,6 +5,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+*_secrets.h
 .local/
 graphify-out/cache/
 graphify-out/20??-??-??/

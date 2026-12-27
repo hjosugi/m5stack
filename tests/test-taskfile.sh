@@ -15,6 +15,8 @@ REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 task_list_json=$(task --dir "$REPO_ROOT" --list-all --json)
 expected_tasks=(
   check
+  security:secrets
+  stackchan:build:ci
   docs:build
   device:detect
   device:select

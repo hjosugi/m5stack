@@ -31,7 +31,7 @@ require_command() {
 }
 
 # env_get <key> <file> : print the last KEY=VALUE value for <key> (empty if absent). Never fails.
-env_get() { grep -E "^$1=" "$2" 2> /dev/null | tail -1 | cut -d= -f2- || true; }
+env_get() { grep -aE "^$1=" "$2" 2> /dev/null | tail -1 | cut -d= -f2- | sed 's/\r$//' || true; }
 
 read_usb_attr() {
   local device_path=$1
@@ -84,7 +84,7 @@ load_local_env() {
   while IFS= read -r line || [[ -n $line ]]; do
     ((line_number += 1))
     line=${line%$'\r'}
-    [[ -z $line || $line == \#* ]] && continue
+    [[ $line == M5_* ]] || continue
     [[ $line == *=* ]] || die "$M5_ENV_FILE:$line_number は KEY=VALUE 形式ではありません。"
     key=${line%%=*}
     value=${line#*=}
@@ -93,7 +93,7 @@ load_local_env() {
       M5_MODEL | M5_FQBN | M5_PORT | M5_USB_SERIAL | M5_USB_VID | M5_USB_PID)
         ;;
       *)
-        die "$M5_ENV_FILE:$line_number の未対応キー $key を拒否しました。"
+        die "$M5_ENV_FILE:$line_number の未対応の実機設定を拒否しました。"
         ;;
     esac
 
@@ -117,7 +117,10 @@ write_local_env() {
   mkdir -p "$(dirname -- "$M5_ENV_FILE")"
   temp_file=$(mktemp "${M5_ENV_FILE}.tmp.XXXXXX")
   {
-    printf '# 実機固有値。Gitへ追加しないこと。\n'
+    if [[ -f $M5_ENV_FILE ]]; then
+      # APIキーや他アプリの設定は解釈・表示せず元のファイルに残す。
+      awk '!/^M5_(MODEL|FQBN|PORT|USB_SERIAL|USB_VID|USB_PID)=/' "$M5_ENV_FILE"
+    fi
     printf 'M5_MODEL=%s\n' "${M5_MODEL:-}"
     printf 'M5_FQBN=%s\n' "${M5_FQBN:-}"
     printf 'M5_PORT=%s\n' "${M5_PORT:-}"

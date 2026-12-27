@@ -5,8 +5,12 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=lib/common.sh
 source "$SCRIPT_DIR/lib/common.sh"
 
-[[ $# == 1 ]] || die "使用方法: $0 <FQBN>"
+[[ $# == 1 ]] || die "使用方法: $0 <FQBN|stackchan-voice>"
 target=$1
+
+if [[ $target == stackchan-voice ]]; then
+  exec "$M5_REPO_ROOT/stackchan/voice/build.sh" --ci
+fi
 
 supported=false
 while IFS= read -r fqbn || [[ -n $fqbn ]]; do

@@ -34,6 +34,7 @@
               findutils
               flex
               git
+              gitleaks
               go-task
               gnugrep
               gperf
